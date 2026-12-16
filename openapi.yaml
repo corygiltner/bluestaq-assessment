@@ -122,7 +122,176 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /teams:
+    post:
+      operationId: createTeam
+      summary: Create a team and name its first admin
+      description: >-
+        Only the account admin may do this. They do not become a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTeamRequest"
+      responses:
+        "201":
+          description: The team was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "400":
+          description: The request is not valid, or no user has the email
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    get:
+      operationId: listTeams
+      summary: List the teams the caller belongs to
+      responses:
+        "200":
+          description: The caller's teams, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /teams/{teamId}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    get:
+      operationId: getTeam
+      summary: Get a team and its members
+      responses:
+        "200":
+          description: The team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamWithMembers"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /teams/{teamId}/members:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    post:
+      operationId: addTeamMember
+      summary: Add an existing user to the team
+      description: Only an admin of the team may do this.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTeamMemberRequest"
+      responses:
+        "201":
+          description: The user was added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+        "400":
+          description: The request is not valid, or no user has the email
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The user is already a member
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /teams/{teamId}/members/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+      - $ref: "#/components/parameters/UserId"
+    patch:
+      operationId: changeTeamMemberRole
+      summary: Change a member's role
+      description: Only an admin of the team may do this.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeTeamMemberRoleRequest"
+      responses:
+        "200":
+          description: The member with their new role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The member is the team's last admin
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    delete:
+      operationId: removeTeamMember
+      summary: Remove a member
+      description: Only an admin of the team may do this.
+      responses:
+        "204":
+          description: The member was removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The member is the team's last admin
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
+  parameters:
+    TeamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearerAuth:
       type: http
@@ -146,6 +315,14 @@ components:
       headers:
         WWW-Authenticate:
           $ref: "#/components/headers/WWWAuthenticate"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: >-
+        The team or the member does not exist. A caller who is not a member of
+        the team gets the same response.
       content:
         application/problem+json:
           schema:
@@ -246,6 +423,114 @@ components:
         createdAt:
           type: string
           format: date-time
+    TeamRole:
+      type: string
+      enum: [admin, member]
+    TeamName:
+      type: string
+      minLength: 1
+      maxLength: 100
+    CreateTeamRequest:
+      type: object
+      additionalProperties: false
+      required: [name, adminEmail]
+      properties:
+        name:
+          $ref: "#/components/schemas/TeamName"
+        adminEmail:
+          type: string
+          format: email
+          maxLength: 254
+          description: An existing user, who becomes the team's first admin
+    AddTeamMemberRequest:
+      type: object
+      additionalProperties: false
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          $ref: "#/components/schemas/TeamRole"
+    ChangeTeamMemberRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role:
+          $ref: "#/components/schemas/TeamRole"
+    Team:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUID v7
+        name:
+          $ref: "#/components/schemas/TeamName"
+        createdAt:
+          type: string
+          format: date-time
+    TeamList:
+      type: object
+      additionalProperties: false
+      required: [teams]
+      properties:
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamWithRole"
+    TeamWithRole:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/TeamName"
+        createdAt:
+          type: string
+          format: date-time
+        role:
+          $ref: "#/components/schemas/TeamRole"
+          description: The caller's role in the team
+    TeamWithMembers:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt, members]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/TeamName"
+        createdAt:
+          type: string
+          format: date-time
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMember"
+    TeamMember:
+      type: object
+      additionalProperties: false
+      required: [userId, email, displayName, role]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/TeamRole"
     Problem:
       type: object
       description: Problem Details, as defined in RFC 9457
