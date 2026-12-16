@@ -276,6 +276,242 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /teams/{teamId}/items:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    post:
+      operationId: createItem
+      summary: Create a folder or an empty document
+      description: >-
+        Any member of the team may do this. A document's content is uploaded
+        separately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItemRequest"
+      responses:
+        "201":
+          description: The item was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          description: >-
+            The request is not valid, or the parent is not an item of this team
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    get:
+      operationId: listTeamItems
+      summary: List the items at the top of the team's tree
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "One page of items, newest first"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /items/{itemId}:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: getItem
+      summary: Get an item, without its content
+      responses:
+        "200":
+          description: The item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateItem
+      summary: Rename an item, move it, or both
+      description: >-
+        Everything beneath a moved item moves with it. An item cannot move to
+        another team.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemRequest"
+      responses:
+        "200":
+          description: The updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          description: >-
+            The request is not valid, or the parent is not an item of the same team
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: >-
+            The new parent is the item itself or is beneath it
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    delete:
+      operationId: deleteItem
+      summary: Permanently delete an item and everything beneath it
+      responses:
+        "204":
+          description: The item and everything beneath it were deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /items/{itemId}/children:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: listItemChildren
+      summary: List the items directly beneath an item
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "One page of items, newest first"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /items/{itemId}/content:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      operationId: getItemContent
+      summary: Download a document's content
+      responses:
+        "200":
+          description: The content exactly as it was uploaded
+          headers:
+            Content-Disposition:
+              description: >-
+                `inline` for PNG, JPEG, GIF and WebP images, and `attachment`
+                for everything else, with the item's name as the file name
+              schema:
+                type: string
+            X-Content-Type-Options:
+              description: Tells browsers not to guess the type
+              schema:
+                type: string
+                const: nosniff
+          content:
+            "*/*": {}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: >-
+            The item does not exist, the caller has no access to it, or the document has no content yet
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: >-
+            The item is a folder
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    put:
+      operationId: replaceItemContent
+      summary: Upload a document's content, replacing any it has
+      description: >-
+        The body is the file itself. Its Content-Type is stored and sent back
+        when the content is downloaded.
+      requestBody:
+        required: true
+        description: "A file of any type, up to 10 MB (10,485,760 bytes)"
+        content:
+          "*/*": {}
+      responses:
+        "200":
+          description: The document with its new content type and size
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          description: >-
+            The Content-Type is missing or not valid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: >-
+            The item is a folder
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "413":
+          description: >-
+            The file is larger than 10 MB
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   parameters:
     TeamId:
@@ -292,6 +528,29 @@ components:
       schema:
         type: string
         format: uuid
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      description: >-
+        The `nextCursor` of the previous page. Leave it out for the first page.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      description: The most items to return
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
   securitySchemes:
     bearerAuth:
       type: http
@@ -321,8 +580,8 @@ components:
             $ref: "#/components/schemas/Problem"
     NotFound:
       description: >-
-        The team or the member does not exist. A caller who is not a member of
-        the team gets the same response.
+        The team, the member or the item does not exist. A caller who is not a
+        member of the team gets the same response.
       content:
         application/problem+json:
           schema:
@@ -531,6 +790,110 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/TeamRole"
+    ItemType:
+      type: string
+      enum: [folder, document]
+      description: Both can hold other items. Only a document has content.
+    ItemName:
+      type: string
+      minLength: 1
+      maxLength: 255
+      description: Does not have to be unique
+    CreateItemRequest:
+      type: object
+      additionalProperties: false
+      required: [type, name]
+      properties:
+        type:
+          $ref: "#/components/schemas/ItemType"
+        name:
+          $ref: "#/components/schemas/ItemName"
+        parentId:
+          type: [string, "null"]
+          format: uuid
+          default: null
+          description: >-
+            An item of the same team to create this one beneath, or null for the
+            top of the tree
+    UpdateItemRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: "#/components/schemas/ItemName"
+        parentId:
+          type: [string, "null"]
+          format: uuid
+          description: >-
+            An item of the same team to move this one beneath, or null for the
+            top of the tree. Leave it out to keep the item where it is.
+    Item:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          teamId,
+          parentId,
+          type,
+          name,
+          contentType,
+          contentSize,
+          createdBy,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUID v7
+        teamId:
+          type: string
+          format: uuid
+        parentId:
+          type: [string, "null"]
+          format: uuid
+          description: Null at the top of the tree
+        type:
+          $ref: "#/components/schemas/ItemType"
+        name:
+          $ref: "#/components/schemas/ItemName"
+        contentType:
+          type: [string, "null"]
+          description: >-
+            The media type given at upload. Null for a folder, and for a
+            document with no content yet.
+          examples: [text/markdown]
+        contentSize:
+          type: [integer, "null"]
+          minimum: 0
+          description: Size in bytes. Null whenever `contentType` is null.
+        createdBy:
+          type: string
+          format: uuid
+          description: The ID of the user who created the item
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the item was last renamed, moved or given new content
+    ItemPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        nextCursor:
+          type: [string, "null"]
+          description: >-
+            Pass as `cursor` to get the next page. Null on the last page.
     Problem:
       type: object
       description: Problem Details, as defined in RFC 9457

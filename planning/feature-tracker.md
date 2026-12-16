@@ -14,6 +14,7 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 | Deletes are permanent and recursive; one call by a user with edit access removes a whole folder. | Trash with restore. | D14 |
 | The access-request endpoint confirms whether an item ID exists to a user with no access to it. | Decide at the phase 5 spec stage whether to accept or hide this. | D12 |
 | Login attempts are not rate limited, so passwords can be guessed without limit. | Limit the rate at an API gateway in front of the services. | Phase 1 spec |
+| Uploaded files are not scanned, and their type is whatever the uploader says. Only common images are shown in the browser; the rest are downloads. | Check the real type, scan for malware and serve files from a separate domain. | Phase 3 spec |
 
 ## With more time (not built)
 
@@ -21,7 +22,8 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 - Audit log of grants, approvals, deletes and membership changes.
 - Optimistic concurrency on document edits, so two editors cannot overwrite each other unnoticed.
 - Document version history.
-- Search and tags.
+- Clean-up of content files left behind by a failed save or delete.
+- Search, filtering and tags.
 - Comment edit, delete and threads.
 - User deactivation and admin password reset.
 - Team hierarchy.

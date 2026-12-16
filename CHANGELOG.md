@@ -183,6 +183,57 @@ Where no reason is given, it is recorded when that phase starts.
 - Decision: say so, with a 400.
 - Reason: "Only users with accounts should be able to be added."
 
+### 2026-12-15 - Phase 3 spec
+
+**Document content**
+
+- Options: any type of file up to 10 MB; Markdown up to 1 MB; plain text up to 1 MB.
+- Trade-off: the service cannot check or search inside the content, and it has to serve files it knows nothing about safely.
+- Decision: any type of file, up to 10 MB.
+- Reason: "this is an api for a note taking application and we need to be able to upload images and what ever document is needed for the UI so it can link", and "we aren't constricting the content, but allowing for a confluence or Notion like hierachy for notes."
+
+**Reading content**
+
+- Options: only from a separate content endpoint; also inside the item.
+- Trade-off: opening a document takes two requests.
+- Decision: a separate endpoint.
+- Reason: "let it stay small"
+
+**Paging listings**
+
+- Options: cursor paging; no paging in this build.
+- Trade-off: more to build now, and a client cannot jump to a page by number.
+- Decision: cursor paging.
+- Reason: "for infinite scrolling and search filtering later"
+
+**Items with the same name**
+
+- Options: allowed; rejected with a 409.
+- Trade-off: a user can see two items with the same name side by side.
+- Decision: allowed.
+- Reason: "confluence allows it too, everything should be ID based for conflict."
+
+**Serving uploaded files**
+
+- Options: show PNG, JPEG, GIF and WebP in the browser and make everything else a download; make everything a download; serve everything as uploaded.
+- Trade-off: the service trusts the type the uploader gives, and does not scan files. Browsers are told not to guess the type.
+- Decision: show those images, download everything else.
+- Reason: "security to prevent code execution in the browser". Recorded as a known gap at my request: "we also need to mark this as a security vulnerability and something to build out in the future"
+
+**Uploading files**
+
+- Options: the raw file as the body of a `PUT`; a multipart form.
+- Trade-off: creating a document with content takes two requests, and a plain HTML form cannot upload.
+- Decision: the raw file.
+- Reason: "Allows for the single upload of files and updates to the text content when the user is editing in the UI."
+
+**Order of listings**
+
+- Options: newest first, by ID; oldest first, by ID; by name.
+- Trade-off: a client that wants items by name has to load them all and sort them.
+- Decision: newest first, 50 to a page and up to 100. I first chose oldest first, and changed it when giving the reason.
+- Reason: "Users are usually most concerned with recent documents and the ID allows for that ordering, we will need to add filtering and ordering later after the document creation is handled."
+
 ## Iterations
 
 ### 2026-12-15 - Organise source by layer instead of by feature
@@ -282,6 +333,24 @@ Time: a few minutes.
 - Prompted by: my review of "One file per error".
 - Reason: "models and resources should be the same, except organized by directory like team or user"
 
+### 2026-12-15 - Any item can hold other items
+
+- Was: only a folder could be a parent, from D7 in "Feature decisions from planning".
+- Became: any item can be a parent, so a document can hold documents and folders. An item still has one parent and belongs to one team, and cannot be moved inside itself or anything beneath it. Deleting a document now deletes everything beneath it, as D14 already does for a folder.
+- Options: any item holds items; only folders do.
+- Trade-off: deleting a single note can remove a whole subtree.
+- Prompted by: wanting a hierarchy like Confluence or Notion, while writing the phase 3 spec.
+- Reason: "any item can hold other items you could add a note to a note or a folder to a folder allows for organization but also for the ability to have multiple tabs like a google doc."
+
+### 2026-12-15 - A new file for every save
+
+- Was: replace the content file in place, then update the database. Agreed while preparing the phase 3 spec, and not built.
+- Became: write a new file, point the database at it, then delete the old file. A delete removes the database rows first, then the files.
+- Options: a new file for every save; replace in place.
+- Trade-off: a failure part-way leaves an unused file behind, and nothing cleans those up yet.
+- Prompted by: allowing any type of file. After a failure, replacing in place could leave new content recorded under the old type.
+- Reason: "write first then record almost like a write ahead log"
+
 ## With more time
 
 - Make account admin a scope instead of a boolean column on `users`.
@@ -290,3 +359,5 @@ Time: a few minutes.
 - Limit the rate of login attempts, at an API gateway in front of the services.
 - Make the seeded account admin change the password that came from the environment.
 - A trash, so that deleted items can be restored.
+- Make uploads safer: check that a file is the type it claims to be, scan it for malware, and serve it from a separate domain.
+- Filtering, search and a choice of order in listings.
