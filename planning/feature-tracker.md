@@ -18,7 +18,8 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 
 ## With more time (not built)
 
-- Trash and restore for deleted items.
+- Trash and restore for deleted items, with a time to live after which they are permanently removed.
+- A more comprehensive sharing feature, including a single place to see and remove all of someone's access.
 - Audit log of grants, approvals, deletes and membership changes.
 - Optimistic concurrency on document edits, so two editors cannot overwrite each other unnoticed.
 - Document version history.

@@ -2,10 +2,6 @@
 
 **Budget:** 20 minutes. **Decisions:** D5, D10, D11, D13. **Needs:** phase 3.
 
-## Before starting
-
-Ask Cory for the reasons behind D11 and D13.
-
 ## Goal
 
 A team can share a folder or document with another team, or with one user, at read, comment or edit. Access flows down the tree, as in Drive.
@@ -27,11 +23,12 @@ A team can share a folder or document with another team, or with one user, at re
 |---|---|
 | Read metadata, list children, read content | read |
 | Comment (phase 6) | comment |
-| Replace content, rename | edit |
-| Create a grant, change it, revoke it, list grants | The item's author or an admin of the owning team |
+| Replace content, rename, create an item beneath it | edit |
+| Move, delete | A member of the owning team |
+| Create a grant, change it, revoke it, list grants | An admin of the owning team, or the item's author while a member of it |
 | Any action with no access | 404 |
 
-Whether a grantee with edit may also move, delete, or create items inside a shared folder is a spec-stage decision below.
+A level that is too low gives 403.
 
 ## Proposed endpoints
 
@@ -66,12 +63,17 @@ Integration (real HTTP):
 - A user with no access gets 404, not 403.
 - Deleting an item removes its grants.
 
-## Spec-stage decisions
+## Open items
 
-- Whether a grantee with edit may move, delete, or create items inside a shared folder, or whether those stay with the owning team.
-- Whether "no access" is 404 everywhere and "not enough access" is 403, or something else.
-- Whether a second grant to the same team or user on the same item replaces the first or is rejected.
-- Whether an item can be shared with its own owning team (it has no effect).
+| Item | Type | Status | Closed by |
+|---|---|---|---|
+| What an outside editor may do | question | Closed | Decided by user: content, rename and create; no move or delete |
+| 404 or 403 | question | Closed | Decided by user: 404 with no access, 403 when the level is too low |
+| Sharing twice with the same user or team | question | Closed | Decided by user: replace the level |
+| Sharing with the owning team | question | Closed | Decided by user: refuse with 400 |
+| Where scopes come from | question | Closed | Decided by user: the database, on each request |
+| Sharing with a user who is already in the owning team | question | Closed | Decided by user: refuse with 400 |
+| Sharing an item above one already shared with the same grantee | question | Closed | Decided by user: keep both grants |
 
 ## Done when
 

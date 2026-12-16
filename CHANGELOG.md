@@ -242,6 +242,73 @@ Chosen while building, with no reason from me yet:
 - The database also refuses a parent from another team, through a foreign key on the parent and the team together.
 - Deleting a tree is one recursive statement instead of a cascading foreign key, because SQLite stops a cascade at 1,000 levels.
 
+### 2026-12-15 - Reasons for three phase 3 build choices
+
+These were recorded without a reason in the phase 3 entry.
+
+- Checking access before an uploaded file is read: "we need to prevent unauthorized uploads"
+- The database also refusing a parent from another team: "Refusing a parent from another team requires more access features implemented."
+- Deleting a tree in one statement: "Deletes aren't perfect and we need to build out the trash for soft deleting, but we do want the ability to be able to remove any content from the server and will build on it with a time to live ttl for the trashed content."
+
+### 2026-12-15 - Phase 4: sharing and inherited access
+
+**Access cascades (D11)**
+
+- Decision: sharing an item covers everything beneath it, and the highest level that applies wins.
+- Reason: "we want it to cascade so that we don't have to grant accedss to every single child item"
+
+**Who can share (D13)**
+
+- Decision: an admin of the owning team, or the item's author while they are a member of that team. An outside editor is the author of what they create, but cannot share it.
+- Reason: "the owning team should handle access to prevent leaks or exposure when unintended"
+
+**Scopes built from the database on each request**
+
+- Options: store grants as rows and build the caller's scopes from them on each request; carry the scopes in the JWT; tables for roles, permissions, scopes and grants.
+- Trade-off: every request costs a lookup, but revoking a grant or moving an item takes effect immediately.
+- Decision: build them on each request. A scope is a path and its levels, and a scope on a path covers every path beneath it. The path comes from the item's place in the tree, because the URL does not show its parents.
+- Reason: "so that revoking is immediate"
+
+**What edit means outside the team**
+
+- Options: change content, rename and create items beneath the shared one; everything a member can do; only change content and rename.
+- Trade-off: an outside editor has to ask the owning team to move or delete something, even an item they created.
+- Decision: change content, rename and create. Moving and deleting stay with the owning team.
+- Reason: "They should just be able to contribute to the content that is why we are sharing the document in the first plate."
+
+**404 without access, 403 without enough**
+
+- Options: 404 with no access and 403 when the level is too low; always 404.
+- Trade-off: a 403 confirms that the item exists, but only to someone who can already read it.
+- Decision: 404 with no access, 403 when the level is too low.
+- Reason, in wording I confirmed: the RFC allows it, and it avoids revealing that an item exists.
+
+**Sharing with the owning team**
+
+- Options: refuse it; allow it with no effect.
+- Decision: refuse it with a 400. My first answer was to allow it.
+- Reason: "the owning team already has access"
+
+**Sharing twice with the same user or team**
+
+- Options: the new level replaces the old one; refuse with a 409.
+- Trade-off: one request is enough to change a level, but sharing again at a lower level silently reduces someone's access.
+- Decision: replace the level.
+- Reason: "for simplicity sake we should replace", with a fuller sharing feature to be built later.
+
+**Sharing an item above one that is already shared**
+
+- Options: keep both grants; the grant higher in the tree removes the ones beneath it for the same user or team.
+- Trade-off: nobody loses access by being given more, but each grant has to be revoked separately.
+- Decision: keep both, and the highest level wins.
+- Reason: none given.
+
+**Sharing with a user who is already in the owning team**
+
+- Options: refuse it with a 400; allow it, so that they keep access if they leave the team.
+- Decision: refuse it.
+- Reason: "it follows the pattern of the replace"
+
 ## Iterations
 
 ### 2026-12-15 - Organise source by layer instead of by feature
@@ -367,5 +434,7 @@ Time: a few minutes.
 - Limit the rate of login attempts, at an API gateway in front of the services.
 - Make the seeded account admin change the password that came from the environment.
 - A trash, so that deleted items can be restored.
+- A more comprehensive sharing feature, including a single place to see and remove all of someone's access.
+- A time to live for trashed items, after which they are permanently removed.
 - Make uploads safer: check that a file is the type it claims to be, scan it for malware, and serve it from a separate domain.
 - Filtering, search and a choice of order in listings.
