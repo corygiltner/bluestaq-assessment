@@ -13,7 +13,7 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 | SQLite holds the transactional data. | Postgres. | D9 |
 | Deletes are permanent and recursive; one call by a user with edit access removes a whole folder. | Trash with restore. | D14 |
 | The access-request endpoint confirms whether an item ID exists to a user with no access to it. | Decide at the phase 5 spec stage whether to accept or hide this. | D12 |
-| Login attempts are not rate limited, so passwords can be guessed without limit. | Limit attempts per account and address, with counts shared between instances, or leave it to the hosted identity provider. | Phase 1 spec |
+| Login attempts are not rate limited, so passwords can be guessed without limit. | Limit the rate at an API gateway in front of the services. | Phase 1 spec |
 
 ## With more time (not built)
 

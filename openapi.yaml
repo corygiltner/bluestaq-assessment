@@ -44,6 +44,9 @@ paths:
           description: >-
             The email or the password is wrong. The response is the same for
             both, so it does not reveal which emails have an account.
+          headers:
+            WWW-Authenticate:
+              $ref: "#/components/headers/WWWAuthenticate"
           content:
             application/problem+json:
               schema:
@@ -125,6 +128,12 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  headers:
+    WWWAuthenticate:
+      description: Names the scheme to authenticate with
+      schema:
+        type: string
+        const: Bearer
   responses:
     BadRequest:
       description: The request is not valid
@@ -134,6 +143,9 @@ components:
             $ref: "#/components/schemas/Problem"
     Unauthorized:
       description: The access token is missing, invalid or expired
+      headers:
+        WWW-Authenticate:
+          $ref: "#/components/headers/WWWAuthenticate"
       content:
         application/problem+json:
           schema:

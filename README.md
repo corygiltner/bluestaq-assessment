@@ -8,6 +8,12 @@ Requires Node 26 (`nvm install` picks up the version in `.nvmrc`).
 
 ```sh
 npm install
+cp .env.example .env
+```
+
+Fill in `JWT_SECRET`, `ACCOUNT_ADMIN_EMAIL` and `ACCOUNT_ADMIN_PASSWORD` in `.env`; the file explains each one. Then:
+
+```sh
 npm run build
 npm start
 ```
@@ -15,6 +21,19 @@ npm start
 The service listens on port 3000, or on `PORT` if it is set. Data is stored in a SQLite file at `data/notes.db`, or at `DATABASE_PATH` if it is set.
 
 Startup applies database migrations unless `NODE_ENV` is `production`; there, run `npm run db:migrate` as a deployment step after the build.
+
+The first start creates the account admin. Log in as them to get a token, then create users with it:
+
+```sh
+curl localhost:3000/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"<admin email>","password":"<admin password>"}'
+
+curl localhost:3000/users -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <token>' \
+  -d '{"email":"sam@example.com","displayName":"Sam","temporaryPassword":"<temporary password>"}'
+```
+
+A new user must replace the temporary password through `POST /auth/change-password` before doing anything else.
 
 The API contract is in [openapi.yaml](openapi.yaml).
 

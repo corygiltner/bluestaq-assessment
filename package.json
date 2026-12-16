@@ -8,10 +8,10 @@
     "node": ">=26.0.0"
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "build": "npm run format:check && npm run lint && npm run compile",
     "compile": "tsc -p tsconfig.build.json",
-    "start": "node dist/server.js",
+    "start": "node --env-file-if-exists=.env dist/server.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
@@ -22,12 +22,15 @@
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node dist/data/migrate.cli.js"
+    "db:migrate": "node --env-file-if-exists=.env dist/data/migrate.cli.js"
   },
   "dependencies": {
+    "argon2": "^0.45.3",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

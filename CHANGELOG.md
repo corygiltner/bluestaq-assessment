@@ -87,7 +87,7 @@ Made before any code and copied here from `planning/decisions.md`, which also li
 - D1: a login endpoint issues a JWT (HS256, secret from the environment, 1-hour expiry, no refresh token), checked by a thin middleware that a hosted provider could replace. Reason: "I would use a hosted service, either google IAM some cloud IAM or a Auth0 to handle authentication so we should have a basic middleware for authentication."
 - D2: no open signup. A seeded account admin creates users with a temporary password. Reason: "This is only for the assessment, in a production implementation I would have a bootstrapping process where the root admin would be disabled after initial deployment."
 - D3: a user with a temporary password must change it before any other endpoint works. Reason: "Since we are passing around passwords, the user should reset it so that the account remains secure and it is enforced. In practice I would have an email service go through a registration flow so that no secrets are ever passed in plain text or temporary."
-- D4: passwords are hashed with argon2id, over scrypt or bcrypt. Reason: "so that passwords aren't stored in plain text"
+- D4: passwords are hashed with argon2id, over scrypt or bcrypt. Reason for hashing: "so that passwords aren't stored in plain text". Reason for argon2id: "Resistance from timing attacks and [c]racking."
 - D5: the JWT carries identity only. Team role and item access are read from the database on each request. Reason: "Time constraints, I would have a jwt carry scopes to allow for stateless authorization and enable authorization in the UI."
 
 **All phases**
@@ -115,27 +115,48 @@ Where no reason is given, it is recorded when that phase starts.
 - Options: 12 to 128 characters; the same plus a list of common passwords; at least 8 characters with a mix of character types.
 - Trade-off: a common password that is long enough is accepted.
 - Decision: 12 to 128 characters, with no other rules.
-- Reason: _not yet recorded_
+- Reason: "allows for the use of passpharses"
 
 **First account admin**
 
 - Options: credentials from environment variables; a random password printed at first start; a separate seed command.
 - Trade-off: one setup step before anyone can log in.
 - Decision: environment variables.
-- Reason: _not yet recorded_
+- Reason: "inject the bootstrap admin password and allows for simple integration tests"
 
 **Login rate limiting**
 
 - Options: limit attempts in memory; leave it out and list it as a known gap.
 - Trade-off: login is open to unlimited password guessing.
 - Decision: leave it out.
-- Reason: _not yet recorded_
+- Reason: "rate limiting is overkill for the assessment and in a distributed system I would have an api gateway that could control the rate limiting for an endpoint with many services."
 
 **Error response shape**
 
 - Options: Problem Details (RFC 9457); our own `code` and `message` object.
 - Trade-off: wordier than a custom shape.
 - Decision: Problem Details.
+- Reason: "For restful services I trend towards using RFCs to allow for a more consistent and easy integration for consumers."
+
+### 2026-12-15 - Phase 1 build
+
+**Checking requests**
+
+- Options: Zod schemas; `express-openapi-validator`, which checks requests directly against `openapi.yaml`.
+- Trade-off: the rules are written in both Zod and the spec, so the two can drift apart.
+- Decision: Zod.
+- Reason: "for type safety"
+
+**JWT library**
+
+- Options: `jose`; `jsonwebtoken`.
+- Trade-off: its API is asynchronous. It can also verify tokens from a hosted provider (D1).
+- Decision: `jose`.
+- Reason: "Widely adopted and scrutinized open source jwt package"
+
+**Seeding the account admin**
+
+- Chosen while building and still to be confirmed: the seeded admin does not have to change the password from the environment, and the service refuses to start while there is neither an account admin nor credentials for one.
 - Reason: _not yet recorded_
 
 ## Iterations
@@ -209,9 +230,23 @@ Time: a few minutes.
 - Prompted by: deciding how much of a trash feature to build.
 - Reason: "we should just do a hard delete and we should add a piece in the readme that we should have a trash feature, the delete of a folder should recursively delete everything."
 
+### 2026-12-15 - Resources in their own directory
+
+- Was: each resource type was declared beside the handler that returned it.
+- Became: `src/resources/` with one file per resource. The functions that translate a model into a resource stay with the handlers, as the ones that translate an entity into a model stay with the services.
+- Prompted by: my review of the phase 1 build.
+- Reason: "Resources should go in their own files in a directory called resources like models"
+
+### 2026-12-15 - Request parsing in the resources
+
+- Was: `src/resources/` held only what the API returns. Request schemas were beside their routers, which parsed the body with them.
+- Became: each request body is a resource too, for example `src/resources/login-request.ts`, which holds its Zod schema, its type and the function that parses it. Routers only call that function.
+- Prompted by: my review of "Resources in their own directory".
+- Reason: "schema parsing should be included in the resources"
+
 ## With more time
 
 - Make account admin a scope instead of a boolean column on `users`.
 - Carry scopes in the JWT, for stateless authorization and so that a UI can tell what the user may do. Changes to a user's access would then take effect only when their token is renewed.
 - Replace temporary passwords with a registration flow by email, so that no password is ever passed in plain text.
-- Limit the rate of login attempts.
+- Limit the rate of login attempts, at an API gateway in front of the services.

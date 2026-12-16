@@ -1,7 +1,5 @@
-export interface Health {
-  status: "ok";
-}
+import type { HealthResource } from "../../resources/health.js";
 
-export function getHealth(): Health {
+export function getHealth(): HealthResource {
   return { status: "ok" };
 }
