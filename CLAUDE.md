@@ -84,6 +84,10 @@ If a later stage shows an earlier one was wrong, go back and fix the earlier one
 - Do not report a test as passing unless you ran it. A failure we cannot fix in time stays visible and goes in the changelog; do not delete or skip it quietly.
 - Ideas outside the agreed scope go in the changelog's "With more time" list, not into the code.
 
+## Git workflow
+
+No pull requests: this is a solo assessment. Merge finished branches directly into `main`, keeping the individual commits (no squashing), because the commit history is part of the submission.
+
 ## The README
 
 `README.md` is the final deliverable and is written from `CHANGELOG.md`, not from memory. Draft the design-choice and more-time sections from changelog entries, then ask me to put them in my own words. Keep them specific to this codebase; no generic best-practice lists.
