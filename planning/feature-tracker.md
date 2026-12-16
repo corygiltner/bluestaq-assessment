@@ -1,6 +1,6 @@
 # Feature tracker
 
-Known gaps that are accepted for the assessment, and features left out of the 2-hour build. This file seeds the README's "what I would change or add with more time" section. Items are added here whenever a phase cuts or defers something.
+Known gaps that are accepted for the assessment, and features left out of the 3-hour time box. This file seeds the README's "what I would change or add with more time" section. Items are added here whenever a phase cuts or defers something.
 
 ## Known security gaps (flagged deliberately)
 
@@ -12,7 +12,6 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 | Document content sits on the local filesystem without encryption at rest. | Object storage (GCS or S3) with a managed key service. | D9 |
 | SQLite holds the transactional data. | Postgres. | D9 |
 | Deletes are permanent and recursive; one call by a user with edit access removes a whole folder. | Trash with restore. | D14 |
-| The access-request endpoint confirms whether an item ID exists to a user with no access to it. | Decide at the phase 5 spec stage whether to accept or hide this. | D12 |
 | Login attempts are not rate limited, so passwords can be guessed without limit. | Limit the rate at an API gateway in front of the services. | Phase 1 spec |
 | Uploaded files are not scanned, and their type is whatever the uploader says. Only common images are shown in the browser; the rest are downloads. | Check the real type, scan for malware and serve files from a separate domain. | Phase 3 spec |
 
@@ -34,4 +33,5 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 
 ## Cut during the build
 
-Nothing yet. If phase 6 or phase 5 is cut for time, it is listed here with the reason.
+- Phase 5, access requests: cut for time, to finish the README.
+- Phase 6, comments: cut for time, to finish the README.

@@ -433,6 +433,13 @@ Time: a few minutes.
 - Prompted by: allowing any type of file. After a failure, replacing in place could leave new content recorded under the old type.
 - Reason: "write first then record almost like a write ahead log"
 
+### 2026-12-15 - Access requests and comments cut
+
+- Was: phases 5 (access requests) and 6 (comments) were planned after sharing.
+- Became: neither is built. Both are under "With more time". The `comment` level stays in the API, and for now allows the same as `read`.
+- Prompted by: 20 minutes left in the time box.
+- Reason: "We need to stop here, and work on the reponse for the deliverable"
+
 ## With more time
 
 - Make account admin a scope instead of a boolean column on `users`.
@@ -445,3 +452,7 @@ Time: a few minutes.
 - A time to live for trashed items, after which they are permanently removed.
 - Make uploads safer: check that a file is the type it claims to be, scan it for malware, and serve it from a separate domain.
 - Filtering, search and a choice of order in listings.
+- Access requests: someone who is sent a link to an item can ask for access to it.
+- Comments, and real-time collaboration using a CRDT such as Yjs.
+- Encrypt content at rest with a managed key service, tied to the access grants.
+- Postgres and cloud object storage in place of SQLite and the local filesystem, so that the service can scale horizontally.
