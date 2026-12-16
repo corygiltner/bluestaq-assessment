@@ -1,21 +1,14 @@
-import type { User } from "../../models/user.js";
-import { ForbiddenError } from "../../errors/errors.js";
+import type { Registration } from "../../models/user/registration.js";
+import type { User } from "../../models/user/user.js";
 import { hashPassword } from "../auth/hash-password.js";
 import { createUser } from "./create-user.js";
-
-export interface Registration {
-  displayName: string;
-  email: string;
-  temporaryPassword: string;
-}
+import { requireAccountAdmin } from "./require-account-admin.js";
 
 export async function registerUser(
   caller: User,
   { displayName, email, temporaryPassword }: Registration,
 ): Promise<User> {
-  if (!caller.isAccountAdmin) {
-    throw new ForbiddenError("Only the account admin can create users.");
-  }
+  requireAccountAdmin(caller);
   return createUser({
     displayName,
     email,

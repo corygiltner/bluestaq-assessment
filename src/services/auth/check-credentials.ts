@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { User } from "../../models/user.js";
-import { InvalidCredentialsError } from "../../errors/errors.js";
+import type { User } from "../../models/user/user.js";
+import { InvalidCredentialsError } from "../../errors/invalid-credentials-error.js";
 import { getUserByEmail } from "../users/get-user-by-email.js";
 import { getUserCredentials } from "../users/get-user-credentials.js";
 import { hashPassword } from "./hash-password.js";

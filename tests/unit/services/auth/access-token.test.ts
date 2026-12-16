@@ -1,6 +1,6 @@
 import { SignJWT, UnsecuredJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { InvalidTokenError } from "../../../../src/errors/errors.js";
+import { InvalidTokenError } from "../../../../src/errors/invalid-token-error.js";
 import { issueAccessToken } from "../../../../src/services/auth/issue-access-token.js";
 import { verifyAccessToken } from "../../../../src/services/auth/verify-access-token.js";
 

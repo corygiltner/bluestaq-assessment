@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BadRequestError } from "../errors/errors.js";
+import { BadRequestError } from "../errors/bad-request-error.js";
 
 // The message names the fields that failed but never repeats their values.
 export function parseBody<T extends z.ZodType>(

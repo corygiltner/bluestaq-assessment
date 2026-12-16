@@ -1,5 +1,5 @@
 import { SignJWT } from "jose";
-import type { AccessToken } from "../../models/access-token.js";
+import type { AccessToken } from "../../models/auth/access-token.js";
 import { getConfig } from "../../config.js";
 
 const lifetimeSeconds = 3600;

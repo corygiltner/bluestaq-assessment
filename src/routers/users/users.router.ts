@@ -4,7 +4,7 @@ import {
   getCaller,
   requirePermanentPassword,
 } from "../../middleware/authenticate.js";
-import { parseCreateUserRequest } from "../../resources/create-user-request.js";
+import { parseCreateUserRequest } from "../../resources/user/create-user-request.js";
 import { createUser } from "./create-user.handler.js";
 import { toUserResource } from "./to-user-resource.js";
 

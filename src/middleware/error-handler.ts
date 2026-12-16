@@ -1,14 +1,12 @@
 import type { ErrorRequestHandler } from "express";
 import { STATUS_CODES } from "node:http";
-import {
-  AppError,
-  BadRequestError,
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-  PasswordChangeRequiredError,
-  UnauthorizedError,
-} from "../errors/errors.js";
+import { AppError } from "../errors/app-error.js";
+import { BadRequestError } from "../errors/bad-request-error.js";
+import { ConflictError } from "../errors/conflict-error.js";
+import { ForbiddenError } from "../errors/forbidden-error.js";
+import { NotFoundError } from "../errors/not-found-error.js";
+import { PasswordChangeRequiredError } from "../errors/password-change-required-error.js";
+import { UnauthorizedError } from "../errors/unauthorized-error.js";
 
 interface Problem {
   detail?: string;

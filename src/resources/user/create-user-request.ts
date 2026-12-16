@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { parseBody } from "../parse-body.js";
+import { emailSchema } from "./email.js";
 import { newPasswordSchema } from "./new-password.js";
-import { parseBody } from "./parse-body.js";
 
 const createUserRequestSchema = z.strictObject({
   displayName: z.string().min(1).max(100),
-  email: z.email().max(254),
+  email: emailSchema,
   temporaryPassword: newPasswordSchema,
 });
 

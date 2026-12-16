@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { UserCredentials } from "../../models/user.js";
+import type { UserCredentials } from "../../models/user/user-credentials.js";
 import { getDb } from "../../data/client.js";
 import { users } from "../../data/tables/users.js";
 

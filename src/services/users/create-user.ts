@@ -1,8 +1,9 @@
-import type { NewUser, User } from "../../models/user.js";
+import type { NewUser } from "../../models/user/new-user.js";
+import type { User } from "../../models/user/user.js";
 import { getDb } from "../../data/client.js";
 import { isUniqueViolation } from "../../data/is-unique-violation.js";
 import { users } from "../../data/tables/users.js";
-import { EmailInUseError } from "../../errors/errors.js";
+import { EmailInUseError } from "../../errors/email-in-use-error.js";
 import { toUser } from "./to-user.js";
 
 export function createUser(user: NewUser): User {

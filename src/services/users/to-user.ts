@@ -1,5 +1,5 @@
 import type { UserEntity } from "../../data/tables/users.js";
-import type { User } from "../../models/user.js";
+import type { User } from "../../models/user/user.js";
 
 // Fields are listed one by one so a new column is not exposed by accident.
 export function toUser(entity: UserEntity): User {

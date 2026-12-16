@@ -98,14 +98,14 @@ Made before any code and copied here from `planning/decisions.md`, which also li
 
 Where no reason is given, it is recorded when that phase starts.
 
-- D6: the account admin creates teams and names each team's first admin. Team admins manage members and roles. The account admin has no access to notes unless a member of the team.
+- D6: the account admin creates teams and names each team's first admin. Team admins manage members and roles. The account admin has no access to notes unless a member of the team. Reason: "An account admin should not have global access to the content of the documents, they are purely there to maintain the system."
 - D7: an item is a folder or a document that refers to its parent by ID. Moving an item changes only its parent ID. Reason: "I want to make sure that we are using a graph structure for the tree where there is a relation to the parent, moving a folder should just move the parent through IDs."
 - D9: SQLite for transactional data, and document content in a local object store on the filesystem. Reason: "If I was to build this later I would use postgres for production and object storage like google cloud storage or s3 for the document store. Main reason is for scalability and cost, large documents in a postgres or sqlite system grow very large and expensive even with toast. This also opens up the opportunity to use a managed key service for encryption at rest."
-- D10: access levels are read < comment < edit. Members of the owning team can edit all of its items.
+- D10: access levels are read < comment < edit. Members of the owning team can edit all of its items. Reason: "This is a pattern to allow for a team to create an item and not have to add the team again to access their own content."
 - D11: items can be shared with a team or a user at a level. A grant on a folder applies to everything inside it, and the highest grant wins.
 - D12: a user can request access to an item at a level. Approval grants that user only, not their team. Confirmed in planning, with no reason given.
 - D13: only an item's author or an admin of the owning team can share it, change or revoke grants, or decide requests.
-- D14: hard delete. Deleting a folder deletes everything beneath it. See the iteration "Hard delete instead of soft delete".
+- D14: hard delete. Deleting a folder deletes everything beneath it. See the iteration "Hard delete instead of soft delete". Reason: "Switched from soft because I elected to delay the implementation of soft delete until there was a tash feature."
 - D15: comments can only be added and listed, and are built last. Reason: "Comments should be at the very end."
 
 ### 2026-12-15 - Phase 1 spec
@@ -156,8 +156,32 @@ Where no reason is given, it is recorded when that phase starts.
 
 **Seeding the account admin**
 
-- Chosen while building and still to be confirmed: the seeded admin does not have to change the password from the environment, and the service refuses to start while there is neither an account admin nor credentials for one.
-- Reason: _not yet recorded_
+- Decision: the seeded admin does not have to change the password from the environment. Doing so is on the "With more time" list.
+- Reason: "Let' not worry about the account admin changing here and add it to the bottom of the features."
+- Chosen while building: the service refuses to start while there is neither an account admin nor credentials for one.
+
+### 2026-12-15 - Phase 2 spec
+
+**Last admin of a team**
+
+- Options: refuse to remove or demote the last admin; allow it.
+- Trade-off: the last admin has to promote someone else before leaving.
+- Decision: refuse, with a 409.
+- Reason: "to manage itself"
+
+**Account admin as a team member**
+
+- Options: can be added like any other user; can never be a member.
+- Trade-off: the account admin can read a team's notes once that team's admin has added them.
+- Decision: "yes like any user"
+- Reason: given for D6 in "Feature decisions from planning".
+
+**Adding an email with no account**
+
+- Options: say that no user has the email; give a vague error.
+- Trade-off: team admins can find out which emails have accounts.
+- Decision: say so, with a 400.
+- Reason: "Only users with accounts should be able to be added."
 
 ## Iterations
 
@@ -244,9 +268,25 @@ Time: a few minutes.
 - Prompted by: my review of "Resources in their own directory".
 - Reason: "schema parsing should be included in the resources"
 
+### 2026-12-15 - One file per error
+
+- Was: every error class in `src/errors/errors.ts`.
+- Became: one file per error in `src/errors/`, for example `src/errors/last-admin-error.ts`.
+- Prompted by: my review of the phase 2 build.
+- Reason: "errors should have their own file per error that is why there is a directory"
+
+### 2026-12-15 - Models and resources by directory
+
+- Was: one file per subject, for example `src/models/team.ts`, holding several types. Request resources had a file each directly in `src/resources/`.
+- Became: one file per type, grouped by subject, for example `src/models/team/team-member.ts` and `src/resources/team/create-team-request.ts`.
+- Prompted by: my review of "One file per error".
+- Reason: "models and resources should be the same, except organized by directory like team or user"
+
 ## With more time
 
 - Make account admin a scope instead of a boolean column on `users`.
 - Carry scopes in the JWT, for stateless authorization and so that a UI can tell what the user may do. Changes to a user's access would then take effect only when their token is renewed.
 - Replace temporary passwords with a registration flow by email, so that no password is ever passed in plain text.
 - Limit the rate of login attempts, at an API gateway in front of the services.
+- Make the seeded account admin change the password that came from the environment.
+- A trash, so that deleted items can be restored.

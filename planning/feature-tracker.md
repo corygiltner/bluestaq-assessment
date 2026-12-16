@@ -27,6 +27,7 @@ Known gaps that are accepted for the assessment, and features left out of the 2-
 - Team hierarchy.
 - Scopes in the JWT, including account admin, for stateless authorization and for the UI.
 - Registration by email instead of temporary passwords.
+- A forced password change for the seeded account admin.
 
 ## Cut during the build
 

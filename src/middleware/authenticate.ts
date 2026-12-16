@@ -1,9 +1,7 @@
 import type { RequestHandler, Response } from "express";
-import type { User } from "../models/user.js";
-import {
-  InvalidTokenError,
-  PasswordChangeRequiredError,
-} from "../errors/errors.js";
+import type { User } from "../models/user/user.js";
+import { InvalidTokenError } from "../errors/invalid-token-error.js";
+import { PasswordChangeRequiredError } from "../errors/password-change-required-error.js";
 import { verifyAccessToken } from "../services/auth/verify-access-token.js";
 import { getUserById } from "../services/users/get-user-by-id.js";
 

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { authenticate, getCaller } from "../../middleware/authenticate.js";
-import { parseChangePasswordRequest } from "../../resources/change-password-request.js";
-import { parseLoginRequest } from "../../resources/login-request.js";
+import { parseChangePasswordRequest } from "../../resources/auth/change-password-request.js";
+import { parseLoginRequest } from "../../resources/auth/login-request.js";
 import { changePassword } from "../../services/auth/change-password.js";
 import { login } from "./login.handler.js";
 

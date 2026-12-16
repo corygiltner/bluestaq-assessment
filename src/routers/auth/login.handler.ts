@@ -1,5 +1,5 @@
-import type { AccessTokenResource } from "../../resources/access-token.js";
-import type { LoginRequest } from "../../resources/login-request.js";
+import type { AccessTokenResource } from "../../resources/auth/access-token.js";
+import type { LoginRequest } from "../../resources/auth/login-request.js";
 import { checkCredentials } from "../../services/auth/check-credentials.js";
 import { issueAccessToken } from "../../services/auth/issue-access-token.js";
 

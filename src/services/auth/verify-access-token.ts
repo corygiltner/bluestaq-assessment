@@ -1,6 +1,6 @@
 import { errors, jwtVerify } from "jose";
 import { getConfig } from "../../config.js";
-import { InvalidTokenError } from "../../errors/errors.js";
+import { InvalidTokenError } from "../../errors/invalid-token-error.js";
 
 // Returns the ID of the user the token was issued to.
 export async function verifyAccessToken(token: string): Promise<string> {

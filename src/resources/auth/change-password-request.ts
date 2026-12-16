@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { newPasswordSchema } from "./new-password.js";
-import { parseBody } from "./parse-body.js";
+import { parseBody } from "../parse-body.js";
+import { newPasswordSchema } from "../user/new-password.js";
 
 const changePasswordRequestSchema = z.strictObject({
   currentPassword: z.string().min(1).max(128),

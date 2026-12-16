@@ -1,4 +1,4 @@
-import { BadRequestError } from "../../errors/errors.js";
+import { BadRequestError } from "../../errors/bad-request-error.js";
 import { getUserCredentials } from "../users/get-user-credentials.js";
 import { replacePassword } from "../users/replace-password.js";
 import { hashPassword } from "./hash-password.js";
