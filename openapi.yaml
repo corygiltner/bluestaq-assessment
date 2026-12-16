@@ -5,11 +5,14 @@ info:
   description: Note-taking service shared among several small teams.
 servers:
   - url: http://localhost:3000
+security:
+  - bearerAuth: []
 paths:
   /health:
     get:
       operationId: getHealth
       summary: Report whether the service is running
+      security: []
       responses:
         "200":
           description: The service is running
@@ -17,7 +20,132 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /auth/login:
+    post:
+      operationId: login
+      summary: Exchange an email and password for an access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: The credentials are valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessToken"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: >-
+            The email or the password is wrong. The response is the same for
+            both, so it does not reveal which emails have an account.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      summary: Replace the caller's password
+      description: >-
+        The only authenticated operation open to a user who still has a
+        temporary password. Tokens issued earlier stay valid until they expire.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "204":
+          description: The password was replaced
+        "400":
+          description: >-
+            The request is not valid, the current password is wrong, or the new
+            password is the same as the current one
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /users:
+    post:
+      operationId: createUser
+      summary: Create a user with a temporary password
+      description: Only the account admin may do this.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: The user was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: The email is already in use, ignoring case
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the caller's own profile
+      responses:
+        "200":
+          description: The caller's profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: The request is not valid
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: The access token is missing, invalid or expired
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: >-
+        The caller may not do this, or must replace their temporary password
+        first. The second case has the type `/problems/password-change-required`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
   schemas:
     Health:
       type: object
@@ -27,3 +155,99 @@ components:
         status:
           type: string
           const: ok
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    AccessToken:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          const: Bearer
+        expiresIn:
+          type: integer
+          description: Seconds until the token expires
+          examples: [3600]
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+        newPassword:
+          $ref: "#/components/schemas/NewPassword"
+    CreateUserRequest:
+      type: object
+      additionalProperties: false
+      required: [email, displayName, temporaryPassword]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        temporaryPassword:
+          $ref: "#/components/schemas/NewPassword"
+    NewPassword:
+      type: string
+      minLength: 12
+      maxLength: 128
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        [id, email, displayName, isAccountAdmin, mustChangePassword, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUID v7
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        isAccountAdmin:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      description: Problem Details, as defined in RFC 9457
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Identifies the kind of problem
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+          description: What went wrong in this request

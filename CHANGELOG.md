@@ -41,7 +41,7 @@ Time: a few minutes. Not built yet; it arrives with the first endpoint that can 
 - Options: handlers throw typed errors that one Express error middleware maps to status codes; handlers return a result value that each router checks.
 - Trade-off: routers stay flat and error responses stay consistent, but a handler's type does not show what it can throw.
 - Decision: typed errors with middleware.
-- Reason: _not yet recorded_
+- Reason: "this allows for custom errors to be aggregated into generic http error statuses"
 
 ### 2026-12-15 - Data layer with Drizzle
 
@@ -77,6 +77,66 @@ Time: a few minutes. Not built yet; it arrives with the first endpoint that can 
 - Account admin: a boolean column, over a role column. Reason: "for simplicity of the implementation, admin should be a scope later"
 - Email: kept as entered, with a unique index on `lower(email)`, over storing it in lower case or treating it as case-sensitive. SQLite's `lower` only folds ASCII letters. Reason: "puts relation constraints on the database to utilize the strengths of a rdbms and to prevent account takeover with multiple emails"
 - Timestamps: created and updated, over created only or none. Reason: "Standard auditing to check when an entity was last updated"
+
+### 2026-12-15 - Feature decisions from planning
+
+Made before any code and copied here from `planning/decisions.md`, which also lists the options not chosen. The D numbers are the ones used there.
+
+**Auth and users (phase 1)**
+
+- D1: a login endpoint issues a JWT (HS256, secret from the environment, 1-hour expiry, no refresh token), checked by a thin middleware that a hosted provider could replace. Reason: "I would use a hosted service, either google IAM some cloud IAM or a Auth0 to handle authentication so we should have a basic middleware for authentication."
+- D2: no open signup. A seeded account admin creates users with a temporary password. Reason: "This is only for the assessment, in a production implementation I would have a bootstrapping process where the root admin would be disabled after initial deployment."
+- D3: a user with a temporary password must change it before any other endpoint works. Reason: "Since we are passing around passwords, the user should reset it so that the account remains secure and it is enforced. In practice I would have an email service go through a registration flow so that no secrets are ever passed in plain text or temporary."
+- D4: passwords are hashed with argon2id, over scrypt or bcrypt. Reason: "so that passwords aren't stored in plain text"
+- D5: the JWT carries identity only. Team role and item access are read from the database on each request. Reason: "Time constraints, I would have a jwt carry scopes to allow for stateless authorization and enable authorization in the UI."
+
+**All phases**
+
+- D8: all IDs are UUID v7. Reason: "For sortability and indexing, and not big ints because this is a security issue."
+
+**Later phases**
+
+Where no reason is given, it is recorded when that phase starts.
+
+- D6: the account admin creates teams and names each team's first admin. Team admins manage members and roles. The account admin has no access to notes unless a member of the team.
+- D7: an item is a folder or a document that refers to its parent by ID. Moving an item changes only its parent ID. Reason: "I want to make sure that we are using a graph structure for the tree where there is a relation to the parent, moving a folder should just move the parent through IDs."
+- D9: SQLite for transactional data, and document content in a local object store on the filesystem. Reason: "If I was to build this later I would use postgres for production and object storage like google cloud storage or s3 for the document store. Main reason is for scalability and cost, large documents in a postgres or sqlite system grow very large and expensive even with toast. This also opens up the opportunity to use a managed key service for encryption at rest."
+- D10: access levels are read < comment < edit. Members of the owning team can edit all of its items.
+- D11: items can be shared with a team or a user at a level. A grant on a folder applies to everything inside it, and the highest grant wins.
+- D12: a user can request access to an item at a level. Approval grants that user only, not their team. Confirmed in planning, with no reason given.
+- D13: only an item's author or an admin of the owning team can share it, change or revoke grants, or decide requests.
+- D14: hard delete. Deleting a folder deletes everything beneath it. See the iteration "Hard delete instead of soft delete".
+- D15: comments can only be added and listed, and are built last. Reason: "Comments should be at the very end."
+
+### 2026-12-15 - Phase 1 spec
+
+**Password rules**
+
+- Options: 12 to 128 characters; the same plus a list of common passwords; at least 8 characters with a mix of character types.
+- Trade-off: a common password that is long enough is accepted.
+- Decision: 12 to 128 characters, with no other rules.
+- Reason: _not yet recorded_
+
+**First account admin**
+
+- Options: credentials from environment variables; a random password printed at first start; a separate seed command.
+- Trade-off: one setup step before anyone can log in.
+- Decision: environment variables.
+- Reason: _not yet recorded_
+
+**Login rate limiting**
+
+- Options: limit attempts in memory; leave it out and list it as a known gap.
+- Trade-off: login is open to unlimited password guessing.
+- Decision: leave it out.
+- Reason: _not yet recorded_
+
+**Error response shape**
+
+- Options: Problem Details (RFC 9457); our own `code` and `message` object.
+- Trade-off: wordier than a custom shape.
+- Decision: Problem Details.
+- Reason: _not yet recorded_
 
 ## Iterations
 
@@ -142,6 +202,16 @@ Time: a few minutes.
 - Prompted by: separating the model from the resource.
 - Reason: "business rules in the service abstract id creation and other contrainst needed and isolates the code from the tests. In handlers we want to coordinate multiple services where needed"
 
+### 2026-12-15 - Hard delete instead of soft delete
+
+- Was: soft delete with a trash, the first answer in planning.
+- Became: hard delete that removes a folder's whole subtree (D14).
+- Prompted by: deciding how much of a trash feature to build.
+- Reason: "we should just do a hard delete and we should add a piece in the readme that we should have a trash feature, the delete of a folder should recursively delete everything."
+
 ## With more time
 
 - Make account admin a scope instead of a boolean column on `users`.
+- Carry scopes in the JWT, for stateless authorization and so that a UI can tell what the user may do. Changes to a user's access would then take effect only when their token is renewed.
+- Replace temporary passwords with a registration flow by email, so that no password is ever passed in plain text.
+- Limit the rate of login attempts.
