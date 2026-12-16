@@ -43,6 +43,41 @@ Time: a few minutes. Not built yet; it arrives with the first endpoint that can 
 - Decision: typed errors with middleware.
 - Reason: _not yet recorded_
 
+### 2026-12-15 - Data layer with Drizzle
+
+**Drizzle for data access, separate from the handlers**
+
+- Decision: Drizzle over the SQLite database chosen in planning (D9). All data access lives in `src/data/`; handlers call its functions and do not import Drizzle.
+- Reason for Drizzle: "main reason that I use drizzle is due to the API where you can use it like an orm with the type safety, but queries are built like sql"
+- Reason for the separation: given in the later entry "Entity, model and resource".
+
+**Driver**
+
+- Options: `drizzle-orm` 0.45 with `better-sqlite3`; `drizzle-orm` 1.0 release candidate with Node's built-in `node:sqlite`.
+- Trade-off: adds a native dependency. `drizzle-kit` also brings in an old `esbuild` with a moderate advisory about its development server (GHSA-67mh-4wv8-2f99); it is a dev dependency only.
+- Decision: `drizzle-orm` 0.45 with `better-sqlite3`.
+- Reason: "using the stable release"
+
+**How handlers reach the data**
+
+- Options: repository factories passed into handlers; query functions that use a shared database; repository classes behind interfaces.
+- Trade-off: the least code, but tests have to mock a module instead of passing in a fake.
+- Decision: query functions that call `getDb()`, which tests mock.
+- Reason: "let's not do dependency integration, this should be able to be mocked, there should be a function to get the shared db to be mocked"
+
+**When migrations run**
+
+- Options: at startup; a separate command.
+- Trade-off: production needs a deployment step, and the service does not check that it was run.
+- Decision: both. Startup applies migrations unless `NODE_ENV` is `production`; `npm run db:migrate` applies them in a deployment.
+- Reason: "in a CI environment I would have a step in a deployment to do the migration, at start it should just be for dev"
+
+**The `users` table**
+
+- Account admin: a boolean column, over a role column. Reason: "for simplicity of the implementation, admin should be a scope later"
+- Email: kept as entered, with a unique index on `lower(email)`, over storing it in lower case or treating it as case-sensitive. SQLite's `lower` only folds ASCII letters. Reason: "puts relation constraints on the database to utilize the strengths of a rdbms and to prevent account takeover with multiple emails"
+- Timestamps: created and updated, over created only or none. Reason: "Standard auditing to check when an entity was last updated"
+
 ## Iterations
 
 ### 2026-12-15 - Organise source by layer instead of by feature
@@ -63,6 +98,50 @@ Time: a few minutes.
 - Prompted by: my review of the previous layout.
 - Reason: "this allows for isolation and to separate the concerns for the http integration testing and unit testing the business logic"
 
+### 2026-12-15 - `src/data/` instead of `src/models/`
+
+- Was: a `src/models/` directory would follow when there was a model, from "Organise source by layer instead of by feature".
+- Became: `src/data/`, holding the schema, the connection, the migrations and the queries.
+- Prompted by: setting up Drizzle.
+- Reason: none given. "Entity, model and resource" below brings `src/models/` back alongside `src/data/`.
+
+### 2026-12-15 - Leave the planning documents out of the format check
+
+- Was: `npm run build` checked the formatting of `planning/` and failed on it.
+- Became: `planning/` is listed in `.prettierignore`, as `CLAUDE.md` already was.
+- Prompted by: running the build while adding the data layer.
+- Reason: none beyond confirming it: "yes leave out of format"
+
+### 2026-12-15 - One file per table, and queries as services
+
+- Was: one `src/data/schema.ts` for all tables and one file of query functions per table in `src/data/`, from "Data layer with Drizzle".
+- Became: `src/data/tables/` with one file per table, and `src/services/<resource>/` with one function per file, for example `src/services/users/get-user-by-id.ts`. Services build their queries with Drizzle directly, with no repository layer. They still call `getDb()`, which tests mock.
+- Prompted by: my review of the data layer.
+- Reason: "the repository pattern is handled by drizzle"
+
+### 2026-12-15 - Entity, model and resource
+
+- Was: services returned the table row, including the password hash. `src/models/` had been dropped in "`src/data/` instead of `src/models/`".
+- Became: three shapes with a translation at each boundary. The entity (table row) stays inside services, services return a model from `src/models/`, and handlers translate the model into the resource the REST API exposes. The first resource arrives with the first user endpoint.
+- Prompted by: my review of the services.
+- Reason: "we encapsulate the data entity through the service that can be shared bewtween services, then from the model to the resource so that we do not expose any buisess logic through the api"
+
+**Password hash**
+
+- Options: a separate credentials model; compare the hash inside a service so it never leaves; include it in `User`.
+- Trade-off: one more model, and the hash still leaves the service for the code that checks passwords.
+- Decision: a separate `UserCredentials` model, returned only by `get-user-credentials`.
+- Reason: "we want to prevent leaking the credentials from getting a user"
+
+### 2026-12-15 - Business logic in services instead of handlers
+
+- Was: handlers held the business logic, from "Organise source by layer instead of by feature" and "Keep each router and its handlers together".
+- Became: services hold the business rules and the data access. Handlers call services, coordinate several where needed, and translate models into resources. Routers are still HTTP only.
+- Options: rules in services; rules in handlers, with services only reading and writing data.
+- Trade-off: rules can be shared between endpoints, but unit tests of them need a database or a mocked `getDb()`.
+- Prompted by: separating the model from the resource.
+- Reason: "business rules in the service abstract id creation and other contrainst needed and isolates the code from the tests. In handlers we want to coordinate multiple services where needed"
+
 ## With more time
 
-Nothing yet.
+- Make account admin a scope instead of a boolean column on `users`.
