@@ -1,2 +1,29 @@
-# blustaq-assessment
+# bluestaq-assessment
 
+The backend for a note-taking service shared among several small teams.
+
+## Run it
+
+Requires Node 26 (`nvm install` picks up the version in `.nvmrc`).
+
+```sh
+npm install
+npm run build
+npm start
+```
+
+The service listens on port 3000, or on `PORT` if it is set. The API contract is in [openapi.yaml](openapi.yaml).
+
+## Scripts
+
+| Script                     | What it does                                    |
+| -------------------------- | ----------------------------------------------- |
+| `npm run dev`              | Run from source and restart on changes          |
+| `npm run build`            | Check formatting, lint, then compile to `dist/` |
+| `npm run format`           | Rewrite files with Prettier                     |
+| `npm run lint:fix`         | Fix lint errors that can be fixed automatically |
+| `npm test`                 | Run all tests                                   |
+| `npm run test:unit`        | Run the unit tests                              |
+| `npm run test:integration` | Run the integration tests, through real HTTP    |
+
+Decisions and iterations are recorded in [CHANGELOG.md](CHANGELOG.md).

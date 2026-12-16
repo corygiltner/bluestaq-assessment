@@ -399,3 +399,18 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+.idea
+
+.claude
+
+/node_modules
+
+.DS_Store
+
+# Node service
+/dist
+/coverage
+.env
+.env.*
+!.env.example

@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: Notes Service
+  version: 0.1.0
+  description: Note-taking service shared among several small teams.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Report whether the service is running
+      responses:
+        "200":
+          description: The service is running
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+components:
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok

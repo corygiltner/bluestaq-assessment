@@ -1,0 +1,7 @@
+export interface Health {
+  status: "ok";
+}
+
+export function getHealth(): Health {
+  return { status: "ok" };
+}
