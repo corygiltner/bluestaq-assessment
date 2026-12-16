@@ -1,6 +1,69 @@
 # bluestaq-assessment
 
-The backend for a note-taking service shared among several small teams.
+The backend for a note-taking service shared among several small teams: a REST API in TypeScript on Express, with SQLite for records and the filesystem for content.
+
+This is a proof of concept. [Run it](#run-it) has the setup, [openapi.yaml](openapi.yaml) is the API contract, and [CHANGELOG.md](CHANGELOG.md) records every decision and iteration, with the options and trade-offs.
+
+## Architecture
+
+```text
+router (HTTP) -> handler (model to resource) -> service (rules, access) -> SQLite (Drizzle)
+                                                                        -> content files
+```
+
+- **The spec comes first.** Each feature went from OpenAPI spec to model, endpoint, unit tests, then integration tests over real HTTP.
+- **Three shapes of data.** A table row stays inside the services, services return a model, and handlers translate it into the API's resource. A password hash, for example, is not part of the user model or any response.
+
+## Design choices
+
+These three took the most time. I started with teams: how to bootstrap an admin, add users and form teams. Authentication and authorization came before any notes.
+
+### 1. Security and team administration first
+
+- **Bootstrap:** the first start creates an account admin from environment variables. They create users and teams, and each team's admins manage its members.
+- **Separation of duties:** the account admin maintains the system and cannot see a team's content unless they are a member of it.
+- **Authentication:** passwords are hashed with argon2id, and access tokens are JWTs that last one hour. A temporary password must be replaced before anything else works.
+- **Trade-off:** built-in authentication runs with no outside dependencies, but a production system should use an identity provider.
+
+### 2. A generic tree of items
+
+I had a mix of Confluence, Notion and Google Drive in mind, where notes are more than text.
+
+- **Any item can hold other items.** An item is a folder or a document, and a document can have children too. The front end can present that as folders, nested pages or tabs.
+- **Content can be any type of file**, such as Markdown or images, up to 10 MB. The API stores the bytes and media type without interpreting them.
+- **Records and content are stored separately.** Each save writes a new file and then updates the database, so a failed save never damages the existing content.
+- **Trade-off:** the server cannot validate or search content it does not understand. To stop uploads from running code in a browser, everything except common image types is served as a download.
+
+### 3. Sharing that cascades
+
+An item can be shared with a user or another team at `read`, `comment` or `edit`, and everything beneath it is shared too. Nobody has to grant access to each child.
+
+- **Path scopes:** an item's place in the tree gives it a path, such as `teams/T/items/A/B`. A scope on a path covers everything beneath it, and the highest level wins.
+- **Checked on every request:** scopes are built from the database, not carried in the token, so revoking a grant or moving an item takes effect immediately. The trade-off is extra queries on each request.
+- **The owning team stays in control:** outside editors can contribute content, but cannot move, delete or share.
+- **No leaks through errors:** without access, an item returns the same 404 as one that does not exist. A 403 means the caller can read it but needs a higher level.
+
+## With more time
+
+**Security**
+
+- Replace admin-set temporary passwords with an email registration flow or an identity provider, so that no password is passed around in plain text.
+- Scan uploads for malware, verify their type, and serve them from an isolated domain.
+- Encrypt content at rest with a managed key service, and tie key access to the same permissions as the content.
+- Add refresh tokens, token revocation, and login rate limiting at an API gateway.
+
+**Scale**
+
+- The service is a monolith that depends on a local SQLite file and disk, so it cannot scale horizontally. I would move records to Postgres and content to cloud object storage, which leaves the API stateless.
+
+**Features**
+
+- **Access requests:** someone who is sent a link can ask for access, and the owning team approves or denies it. Planned, but cut for time.
+- **Comments:** also planned and cut. The `comment` level exists, but for now it allows the same as `read`.
+- **Real-time collaboration** using a CRDT such as Yjs. Today the last save wins.
+- **Fuller sharing:** one place to see and remove all of someone's access, and for users to see everything they can open.
+- **Trash:** deletes are permanent. I would add restore, with a time to live before permanent removal.
+- **Search, filtering and sorting.**
 
 ## Run it
 
@@ -54,8 +117,6 @@ curl localhost:3000/items/<item id>/grants -H 'Content-Type: application/json' \
   -d '{"grantee":{"type":"user","email":"sam@example.com"},"level":"read"}'
 ```
 
-The API contract is in [openapi.yaml](openapi.yaml).
-
 ## Scripts
 
 | Script                     | What it does                                    |
@@ -69,5 +130,3 @@ The API contract is in [openapi.yaml](openapi.yaml).
 | `npm run test:integration` | Run the integration tests, through real HTTP    |
 | `npm run db:generate`      | Generate a migration from `src/data/tables/`    |
 | `npm run db:migrate`       | Apply migrations (needs `npm run build` first)  |
-
-Decisions and iterations are recorded in [CHANGELOG.md](CHANGELOG.md).
