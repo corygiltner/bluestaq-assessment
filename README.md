@@ -46,6 +46,14 @@ curl -X PUT localhost:3000/items/<item id>/content -H 'Content-Type: text/markdo
   -H 'Authorization: Bearer <token>' --data-binary @plan.md
 ```
 
+An item can be shared with another user, or with another team by its ID, at `read`, `comment` or `edit`. Everything beneath it is shared too:
+
+```sh
+curl localhost:3000/items/<item id>/grants -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <token>' \
+  -d '{"grantee":{"type":"user","email":"sam@example.com"},"level":"read"}'
+```
+
 The API contract is in [openapi.yaml](openapi.yaml).
 
 ## Scripts

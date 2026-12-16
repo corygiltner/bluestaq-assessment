@@ -11,6 +11,7 @@ import { deleteItem } from "../../services/items/delete-item.js";
 import { createItem } from "./create-item.handler.js";
 import { getItem } from "./get-item.handler.js";
 import { listItemChildren } from "./list-item-children.handler.js";
+import { listSharedItems } from "./list-shared-items.handler.js";
 import { listTeamItems } from "./list-team-items.handler.js";
 import { updateItem } from "./update-item.handler.js";
 
@@ -30,6 +31,12 @@ itemsRouter.post("/teams/:teamId/items", (req, res) => {
 itemsRouter.get("/teams/:teamId/items", (req, res) => {
   const page = parsePageQuery(req.query);
   res.json(listTeamItems(getCaller(res).id, req.params.teamId, page));
+});
+
+// Before /items/:itemId, which would take the name for an ID.
+itemsRouter.get("/items/shared-with-me", (req, res) => {
+  const page = parsePageQuery(req.query);
+  res.json(listSharedItems(getCaller(res).id, page));
 });
 
 itemsRouter.get("/items/:itemId", (req, res) => {

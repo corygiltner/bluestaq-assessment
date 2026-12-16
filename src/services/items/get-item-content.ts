@@ -10,7 +10,7 @@ export async function getItemContent(
 ): Promise<ItemContent> {
   let previousKey: string | undefined;
   for (;;) {
-    const { contentType, name } = requireDocument(callerId, itemId);
+    const { contentType, name } = requireDocument(callerId, itemId, "read");
     const key = getContentKey(itemId);
     if (key === null || contentType === null) {
       throw new ContentNotFoundError();

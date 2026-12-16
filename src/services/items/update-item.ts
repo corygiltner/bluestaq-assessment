@@ -6,6 +6,7 @@ import { items } from "../../data/tables/items.js";
 import { CircularParentError } from "../../errors/circular-parent-error.js";
 import { getItem } from "./get-item.js";
 import { isInSubtree } from "./is-in-subtree.js";
+import { requireItemAccess } from "./require-item-access.js";
 import { requireParent } from "./require-parent.js";
 
 // Immediate, so two moves cannot each pass the check and together form a loop.
@@ -17,6 +18,14 @@ export function updateItem(
   return getDb().transaction(
     () => {
       const { teamId } = getItem(callerId, itemId);
+      if (name !== undefined) {
+        requireItemAccess(callerId, itemId, "update");
+      }
+      // Moving takes an item away from where it was, so it needs the same
+      // permission as deleting it.
+      if (parentId !== undefined) {
+        requireItemAccess(callerId, itemId, "delete");
+      }
       if (parentId) {
         requireParent(teamId, parentId);
         if (isInSubtree(parentId, itemId)) {

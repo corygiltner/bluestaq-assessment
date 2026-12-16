@@ -16,14 +16,14 @@ export async function replaceItemContent(
   contentType: string,
   bytes: Buffer,
 ): Promise<Item> {
-  requireDocument(callerId, itemId);
+  requireDocument(callerId, itemId, "update");
   const contentKey = await writeContent(bytes);
   try {
     const saved = getDb().transaction(
       () => {
         // Checked again: the item or the caller's access may have gone while
         // the file was being written.
-        requireDocument(callerId, itemId);
+        requireDocument(callerId, itemId, "update");
         const oldKey = getContentKey(itemId);
         getDb()
           .update(items)

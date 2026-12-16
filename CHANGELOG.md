@@ -309,6 +309,13 @@ These were recorded without a reason in the phase 3 entry.
 - Decision: refuse it.
 - Reason: "it follows the pattern of the replace"
 
+**Chosen while building**
+
+- Scopes are used only inside the service. The API speaks of levels (read, comment, edit), and each level maps to a set of permissions. Reason: "read comment and edit are the basics that are needed for a document and no need to overcomplicate with more."
+- An author can share the item they created, but not the items others created beneath it. Reason: "This was a limitation of the implemenation time and the sharing and access requests need to be built out more."
+- Moving an item needs the same permission as deleting it, because it takes the item away from where it was. Reason: "Moving is like a delete so this was simplified for this implementation."
+- `PATCH` on a grant stays, although sharing again also changes the level. Reason: "We need a more robust sharing that needs to be designed out later of how we can share but how can a user also see what they have access too."
+
 ## Iterations
 
 ### 2026-12-15 - Organise source by layer instead of by feature
@@ -434,7 +441,7 @@ Time: a few minutes.
 - Limit the rate of login attempts, at an API gateway in front of the services.
 - Make the seeded account admin change the password that came from the environment.
 - A trash, so that deleted items can be restored.
-- A more comprehensive sharing feature, including a single place to see and remove all of someone's access.
+- A more comprehensive sharing feature: who can share what, a single place to see and remove all of someone's access, and a way for users to see everything they have access to. `GET /items/shared-with-me` lists only the items shared directly.
 - A time to live for trashed items, after which they are permanently removed.
 - Make uploads safer: check that a file is the type it claims to be, scan it for malware, and serve it from a separate domain.
 - Filtering, search and a choice of order in listings.

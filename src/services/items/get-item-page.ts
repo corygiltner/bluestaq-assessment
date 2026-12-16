@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import { and, desc, lt, type SQL } from "drizzle-orm";
 import type { ItemPage } from "../../models/item/item-page.js";
 import type { PageRequest } from "../../models/item/page-request.js";
 import { getDb } from "../../data/client.js";
@@ -8,22 +8,13 @@ import { toItem } from "./to-item.js";
 // IDs are UUID v7, so ordering by ID is ordering by creation time. The cursor
 // is the last ID of the previous page. Callers check access first.
 export function getItemPage(
-  teamId: string,
-  parentId: null | string,
+  filter: SQL | undefined,
   { cursor, limit }: PageRequest,
 ): ItemPage {
   const rows = getDb()
     .select()
     .from(items)
-    .where(
-      and(
-        eq(items.teamId, teamId),
-        parentId === null
-          ? isNull(items.parentId)
-          : eq(items.parentId, parentId),
-        cursor === undefined ? undefined : lt(items.id, cursor),
-      ),
-    )
+    .where(and(filter, cursor === undefined ? undefined : lt(items.id, cursor)))
     .orderBy(desc(items.id))
     // One more than asked for shows whether there is another page.
     .limit(limit + 1)

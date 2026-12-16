@@ -33,7 +33,7 @@ itemContentRouter.put(
   "/items/:itemId/content",
   // Before the body is read, so only those with access can send a large file.
   (req, res, next) => {
-    requireDocument(getCaller(res).id, req.params.itemId);
+    requireDocument(getCaller(res).id, req.params.itemId, "update");
     parseContentType(req.get("Content-Type"));
     next();
   },
