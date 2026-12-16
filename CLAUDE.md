@@ -63,8 +63,6 @@ An iteration is any time we change something already decided or built: the spec 
 - Add a `CHANGELOG.md` entry: what it was, what it became, what prompted it, and my reason.
 - Never rewrite history. Earlier entries stay as they were; the new entry refers back to them.
 
-Also note in each entry roughly how long the decision or iteration took, so the README's "spent the most time on" section rests on a record rather than memory.
-
 ## API-first, in this order
 
 Each step of the work goes through these stages in order:
