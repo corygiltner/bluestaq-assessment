@@ -8,6 +8,32 @@ A take-home assessment: the backend for a note-taking service shared among sever
 
 Reviewers judge clarity, correctness, trade-offs, and security. A tech panel will then ask me to explain my mindset, the iterations I made, and why I chose each security feature and design decision. So the code matters, and the record of how I got to it matters as much.
 
+## Assessment prompt
+
+The prompt as given, verbatim:
+
+> **Question**
+>
+> ➡️ **YOU CAN USE AI FOR THIS CHALLENGE!**
+> Not all Bluestaq assessments allow AI use, but given this coding challenge's difficulty level and the time limit, we encourage you to use any tools or resources at your disposal, including AI tools.
+>
+> ➡️ **Please submit a link to a version-controlled repository (GitHub, GitLab, etc.) that reviewers can access.**
+>
+> **Your Task**
+> You're building the backend for a note-taking service used and shared amongst several small teams. Users need somewhere to capture and work with their notes.
+>
+> Deliver a runnable REST service and README. We will review your code for clarity, correctness, and the tradeoffs you made. You choose the language, framework, schema, endpoints, storage, and what's in scope. Be ready to defend those choices.
+>
+> **What to Submit**
+> Submit a link to a version-controlled repository (GitHub, GitLab, etc.) that reviewers can access.
+> Include:
+>
+> - All source code and tests
+> - A README that includes but is not limited to:
+>   - 2–3 design choices you spent the most time on, and why you made them
+>   - What you'd change, add, or stop doing if you had more time
+> - Your commit history
+
 ## The goal
 
 The README must end up with:
