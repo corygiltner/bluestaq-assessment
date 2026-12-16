@@ -18,7 +18,7 @@ npm run build
 npm start
 ```
 
-The service listens on port 3000, or on `PORT` if it is set. Data is stored in a SQLite file at `data/notes.db`, or at `DATABASE_PATH` if it is set.
+The service listens on port 3000, or on `PORT` if it is set. Data is stored in a SQLite file at `data/notes.db`, or at `DATABASE_PATH` if it is set. Uploaded content is stored as files in `data/content/`, or in `CONTENT_PATH` if it is set.
 
 Startup applies database migrations unless `NODE_ENV` is `production`; there, run `npm run db:migrate` as a deployment step after the build.
 
@@ -34,6 +34,17 @@ curl localhost:3000/users -H 'Content-Type: application/json' \
 ```
 
 A new user must replace the temporary password through `POST /auth/change-password` before doing anything else.
+
+The account admin creates teams, and a team's members then build its tree of folders and documents. A document's content is uploaded as a raw file of any type, up to 10 MB:
+
+```sh
+curl localhost:3000/teams/<team id>/items -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <token>' \
+  -d '{"type":"document","name":"Plan"}'
+
+curl -X PUT localhost:3000/items/<item id>/content -H 'Content-Type: text/markdown' \
+  -H 'Authorization: Bearer <token>' --data-binary @plan.md
+```
 
 The API contract is in [openapi.yaml](openapi.yaml).
 

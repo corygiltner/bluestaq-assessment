@@ -234,6 +234,14 @@ Where no reason is given, it is recorded when that phase starts.
 - Decision: newest first, 50 to a page and up to 100. I first chose oldest first, and changed it when giving the reason.
 - Reason: "Users are usually most concerned with recent documents and the ID allows for that ordering, we will need to add filtering and ordering later after the document creation is handled."
 
+### 2026-12-15 - Phase 3 build
+
+Chosen while building, with no reason from me yet:
+
+- The caller's access is checked before an uploaded file is read, so only the team's members can send a large one.
+- The database also refuses a parent from another team, through a foreign key on the parent and the team together.
+- Deleting a tree is one recursive statement instead of a cascading foreign key, because SQLite stops a cascade at 1,000 levels.
+
 ## Iterations
 
 ### 2026-12-15 - Organise source by layer instead of by feature

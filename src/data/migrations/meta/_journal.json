@@ -15,6 +15,13 @@
       "when": 1797387681644,
       "tag": "0001_create_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797389246071,
+      "tag": "0002_create_items",
+      "breakpoints": true
     }
   ]
 }
